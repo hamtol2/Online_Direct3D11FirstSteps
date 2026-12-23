@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "Vector.h"
 #include <Windows.h>
 #include <d3d11.h>
 #include <cstdint>
@@ -14,6 +15,13 @@ void SafeRelease(T*& object)
 		object = nullptr;
 	}
 }
+
+// 정점 구조체.
+struct Vertex
+{
+	Vector3 position;
+	Color color;
+};
 
 class Renderer
 {
@@ -34,6 +42,12 @@ private:
 	// 렌더 타겟 뷰 생성 함수.
 	void CreateRenderTargetView();
 
+	// 삼각형 모양 및 정점 버퍼 생성 함수.
+	void CreateGeometry();
+
+	// 셰이더 생성 함수.
+	void CreateShaders();
+
 private:
 	// 프레임 크기.
 	uint32_t width = 0;
@@ -46,4 +60,16 @@ private:
 
 	// 리소스.
 	ID3D11RenderTargetView* renderTargetView = nullptr;
+
+	// 정점 버퍼: 정점 데이터를 담아서 그래픽스 파이프라인에 전달.
+	ID3D11Buffer* vertexBuffer = nullptr;
+
+	// 정점 셰이더.
+	ID3D11VertexShader* vertexShader = nullptr;
+
+	// 픽셀 셰이더.
+	ID3D11PixelShader* pixelShader = nullptr;
+
+	// 입력 레이아웃: 정점 데이터를 설명.
+	ID3D11InputLayout* inputLayout = nullptr;
 };

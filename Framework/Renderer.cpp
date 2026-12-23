@@ -1,6 +1,7 @@
 ﻿#include "Renderer.h"
 #include <stdexcept>
 #include <cmath>
+#include <d3dcompiler.h>
 
 // 처리 실패 시 예외를 발생시키는 매크로 함수.
 #define ThrowIfFailed(result, message)							\
@@ -21,11 +22,22 @@ Renderer::Renderer(HWND window, uint32_t width, uint32_t height)
 
 	// RTV 생성.
 	CreateRenderTargetView();
+
+	// 정점 버퍼 생성.
+	CreateGeometry();
+
+	// 셰이더 생성.
+	CreateShaders();
 }
 
 Renderer::~Renderer()
 {
 	// 리소스 해제.
+	SafeRelease(inputLayout);
+	SafeRelease(pixelShader);
+	SafeRelease(vertexShader);
+	SafeRelease(vertexBuffer);
+
 	SafeRelease(renderTargetView);
 
 	SafeRelease(swapChain);
@@ -53,6 +65,28 @@ void Renderer::Render()
 	context->ClearRenderTargetView(renderTargetView, clearColor);
 	
 	// 2. 장면 그리기.
+	D3D11_VIEWPORT viewport = {};
+	viewport.TopLeftX = 0.0f;
+	viewport.TopLeftY = 0.0f;
+	viewport.Width = static_cast<float>(width);
+	viewport.Height = static_cast<float>(height);
+	viewport.MinDepth = 0.0f;
+	viewport.MaxDepth = 1.0f;
+
+	context->RSSetViewports(1, &viewport);
+
+	uint32_t stride = sizeof(Vertex);
+	uint32_t offset = 0;
+	context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+	context->IASetInputLayout(inputLayout);
+	context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+	// 셰이더 설정.
+	context->VSSetShader(vertexShader, nullptr, 0);
+	context->PSSetShader(pixelShader, nullptr, 0);
+
+	// 드로우 콜(Draw).
+	context->Draw(3, 0);
 	
 	// 3. 버퍼 교환(Present).
 	swapChain->Present(1, 0);
@@ -117,4 +151,102 @@ void Renderer::CreateRenderTargetView()
 
 	// 생성 여부 확인.
 	ThrowIfFailed(result, L"렌더 타겟 뷰 생성 실패");
+}
+
+void Renderer::CreateGeometry()
+{
+	// 삼각형을 이루는 정점 배열 (데이터).
+	Vertex vertices[] =
+	{
+		{ Vector3(0.0f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f) },
+		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
+		{ Vector3(-0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
+	};
+
+	/*
+	* UINT ByteWidth;
+      D3D11_USAGE Usage;
+      UINT BindFlags;
+      UINT CPUAccessFlags;
+      UINT MiscFlags;
+      UINT StructureByteStride;
+	* 
+	*/
+
+	D3D11_BUFFER_DESC vertexDesc = {};
+	vertexDesc.ByteWidth = sizeof(Vertex) * _countof(vertices);
+	vertexDesc.Usage = D3D11_USAGE_DEFAULT;
+	vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+
+	D3D11_SUBRESOURCE_DATA vertexData = {};
+	vertexData.pSysMem = vertices;
+
+	// 정점 버퍼 생성.
+	HRESULT result = device->CreateBuffer(&vertexDesc, &vertexData, &vertexBuffer);
+	ThrowIfFailed(result, L"정점 버퍼 생성 실패");
+}
+
+void Renderer::CreateShaders()
+{
+	// 컴파일된 셰이더 객체(CSO) 로드.
+	ID3DBlob* vertexShaderBuffer = nullptr;
+	HRESULT result = D3DReadFileToBlob(L"DefaultVS.cso", &vertexShaderBuffer);
+	ThrowIfFailed(result, L"정점 셰이더 파일을 찾을 수 없습니다.");
+
+	// 정점 셰이더 객체 생성.
+	result = device->CreateVertexShader(
+		vertexShaderBuffer->GetBufferPointer(),
+		vertexShaderBuffer->GetBufferSize(),
+		nullptr,
+		&vertexShader
+	);
+
+	ThrowIfFailed(result, L"정점 셰이더 객체 생성 실패");
+
+
+	ID3DBlob* pixelShaderBuffer = nullptr;
+	result = D3DReadFileToBlob(L"DefaultPS.cso", &pixelShaderBuffer);
+	ThrowIfFailed(result, L"픽셀 셰이더 파일을 찾을 수 없습니다.");
+
+	// 픽셀 셰이더 객체 생성.
+	result = device->CreatePixelShader(
+		pixelShaderBuffer->GetBufferPointer(),
+		pixelShaderBuffer->GetBufferSize(),
+		nullptr,
+		&pixelShader
+	);
+
+	ThrowIfFailed(result, L"픽셀 셰이더 객체 생성 실패");
+
+	/*
+	* LPCSTR SemanticName;
+      UINT SemanticIndex;
+      DXGI_FORMAT Format;
+      UINT InputSlot;
+      UINT AlignedByteOffset;
+      D3D11_INPUT_CLASSIFICATION InputSlotClass;
+      UINT InstanceDataStepRate;
+	* 
+	*/
+
+	D3D11_INPUT_ELEMENT_DESC layout[] =
+	{
+		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+	};
+
+	// 입력 레이아웃 객체 생성.
+	result = device->CreateInputLayout(
+		layout,
+		_countof(layout),
+		vertexShaderBuffer->GetBufferPointer(),
+		vertexShaderBuffer->GetBufferSize(),
+		&inputLayout
+	);
+
+	// 사용한 리소스 해제.
+	SafeRelease(vertexShaderBuffer);
+	SafeRelease(pixelShaderBuffer);
+
+	ThrowIfFailed(result, L"입력 레이아웃 생성 실패");
 }
