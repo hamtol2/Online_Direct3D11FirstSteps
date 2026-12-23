@@ -89,7 +89,7 @@ int WINAPI WinMain(
             // 그 외의 처리 (그래픽스 처리).
             else
             {
-
+                renderer.Render();
             }
         }
     }

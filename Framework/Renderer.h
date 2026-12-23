@@ -21,12 +21,18 @@ public:
 	Renderer(HWND window, uint32_t width, uint32_t height);
 	~Renderer();
 
+	// 화면에 그리기를 처리하는 함수.
+	void Render();
+
 	Renderer(const Renderer&) = delete;
 	Renderer& operator=(const Renderer&) = delete;
 
 private:
 	// 장치 생성 처리 함수.
 	void CreateDeviceAndSwapChain(HWND window);
+
+	// 렌더 타겟 뷰 생성 함수.
+	void CreateRenderTargetView();
 
 private:
 	// 프레임 크기.
@@ -37,4 +43,7 @@ private:
 	ID3D11Device* device = nullptr;
 	ID3D11DeviceContext* context = nullptr;
 	IDXGISwapChain* swapChain = nullptr;
+
+	// 리소스.
+	ID3D11RenderTargetView* renderTargetView = nullptr;
 };
