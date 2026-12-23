@@ -117,6 +117,26 @@ LRESULT WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
             DestroyWindow(window);
             return 0;
         }
+
+        // 1/2/3 키에 따라서 입력 처리.
+        if (Renderer::IsValid())
+        {
+            if (wparam == '1')
+            {
+                Renderer::Get().SetRasterMode(RasterMode::CullBack);
+            }
+
+            else if (wparam == '2')
+            {
+                Renderer::Get().SetRasterMode(RasterMode::CullNone);
+            }
+
+            else if (wparam == '3')
+            {
+                Renderer::Get().SetRasterMode(RasterMode::WireFrame);
+            }
+        }
+
     }
     return 0;
 

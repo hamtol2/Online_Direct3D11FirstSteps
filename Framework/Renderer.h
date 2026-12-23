@@ -23,6 +23,14 @@ struct Vertex
 	Color color;
 };
 
+// 래스터 모드.
+enum class RasterMode
+{
+	CullBack,
+	CullNone,
+	WireFrame
+};
+
 class Renderer
 {
 public:
@@ -31,6 +39,15 @@ public:
 
 	// 화면에 그리기를 처리하는 함수.
 	void Render();
+
+	// 래스터라이저 모드 설정 함수.
+	void SetRasterMode(RasterMode mode);
+
+	// 렌더러 객체 유효성 확인 함수.
+	static bool IsValid();
+
+	// 전역 접근 함수.
+	static Renderer& Get();
 
 	Renderer(const Renderer&) = delete;
 	Renderer& operator=(const Renderer&) = delete;
@@ -48,7 +65,14 @@ private:
 	// 셰이더 생성 함수.
 	void CreateShaders();
 
+	// 래스터라이저 스테이트 생성 함수.
+	void CreateRasterizerStates();
+
 private:
+
+	// 전역 접근이 가능하도록 변수 추가.
+	inline static Renderer* instance = nullptr;
+
 	// 프레임 크기.
 	uint32_t width = 0;
 	uint32_t height = 0;
@@ -72,4 +96,10 @@ private:
 
 	// 입력 레이아웃: 정점 데이터를 설명.
 	ID3D11InputLayout* inputLayout = nullptr;
+
+	ID3D11RasterizerState* cullBackState = nullptr;
+	ID3D11RasterizerState* cullNoneState = nullptr;
+	ID3D11RasterizerState* wireFrameState = nullptr;
+
+	RasterMode rasterMode = RasterMode::CullBack;
 };

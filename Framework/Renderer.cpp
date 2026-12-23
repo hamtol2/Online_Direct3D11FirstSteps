@@ -28,11 +28,23 @@ Renderer::Renderer(HWND window, uint32_t width, uint32_t height)
 
 	// 셰이더 생성.
 	CreateShaders();
+
+	// 래스터 라이저 스테이트 생성.
+	CreateRasterizerStates();
+
+	// 전역 접근 객체 설정.
+	instance = this;
 }
 
 Renderer::~Renderer()
 {
+	instance = nullptr;
+
 	// 리소스 해제.
+	SafeRelease(cullBackState);
+	SafeRelease(cullNoneState);
+	SafeRelease(wireFrameState);
+
 	SafeRelease(inputLayout);
 	SafeRelease(pixelShader);
 	SafeRelease(vertexShader);
@@ -81,6 +93,22 @@ void Renderer::Render()
 	context->IASetInputLayout(inputLayout);
 	context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+	// 래스터라이저 스테이트 설정.
+	switch (rasterMode)
+	{
+	case RasterMode::CullBack: 
+		context->RSSetState(cullBackState); 
+		break;
+
+	case RasterMode::CullNone:
+		context->RSSetState(cullNoneState);
+		break;
+
+	case RasterMode::WireFrame:
+		context->RSSetState(wireFrameState);
+		break;
+	}
+
 	// 셰이더 설정.
 	context->VSSetShader(vertexShader, nullptr, 0);
 	context->PSSetShader(pixelShader, nullptr, 0);
@@ -90,6 +118,21 @@ void Renderer::Render()
 	
 	// 3. 버퍼 교환(Present).
 	swapChain->Present(1, 0);
+}
+
+void Renderer::SetRasterMode(RasterMode mode)
+{
+	rasterMode = mode;
+}
+
+bool Renderer::IsValid()
+{
+	return instance != nullptr;
+}
+
+Renderer& Renderer::Get()
+{
+	return *instance;
 }
 
 void Renderer::CreateDeviceAndSwapChain(HWND window)
@@ -162,16 +205,6 @@ void Renderer::CreateGeometry()
 		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
 		{ Vector3(-0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
 	};
-
-	/*
-	* UINT ByteWidth;
-      D3D11_USAGE Usage;
-      UINT BindFlags;
-      UINT CPUAccessFlags;
-      UINT MiscFlags;
-      UINT StructureByteStride;
-	* 
-	*/
 
 	D3D11_BUFFER_DESC vertexDesc = {};
 	vertexDesc.ByteWidth = sizeof(Vertex) * _countof(vertices);
@@ -249,4 +282,24 @@ void Renderer::CreateShaders()
 	SafeRelease(pixelShaderBuffer);
 
 	ThrowIfFailed(result, L"입력 레이아웃 생성 실패");
+}
+
+void Renderer::CreateRasterizerStates()
+{
+	D3D11_RASTERIZER_DESC desc = {};
+	desc.FillMode = D3D11_FILL_SOLID;
+	desc.CullMode = D3D11_CULL_BACK;
+	desc.FrontCounterClockwise = false;
+	desc.DepthClipEnable = true;
+
+	HRESULT result = device->CreateRasterizerState(&desc, &cullBackState);
+	ThrowIfFailed(result, L"래스터라이저 스테이트(기본) 생성 실패");
+
+	desc.CullMode = D3D11_CULL_NONE;
+	result = device->CreateRasterizerState(&desc, &cullNoneState);
+	ThrowIfFailed(result, L"래스터라이저 스테이트(컬링 끔) 생성 실패");
+
+	desc.FillMode = D3D11_FILL_WIREFRAME;
+	result = device->CreateRasterizerState(&desc, &wireFrameState);
+	ThrowIfFailed(result, L"래스터라이저 스테이트(와이어 프레임) 생성 실패");
 }
