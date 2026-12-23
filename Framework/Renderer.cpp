@@ -75,7 +75,7 @@ void Renderer::Render()
 	//};
 
 	context->ClearRenderTargetView(renderTargetView, clearColor);
-	
+
 	// 2. 장면 그리기.
 	D3D11_VIEWPORT viewport = {};
 	viewport.TopLeftX = 0.0f;
@@ -90,14 +90,15 @@ void Renderer::Render()
 	uint32_t stride = sizeof(Vertex);
 	uint32_t offset = 0;
 	context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+	context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
 	context->IASetInputLayout(inputLayout);
 	context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// 래스터라이저 스테이트 설정.
 	switch (rasterMode)
 	{
-	case RasterMode::CullBack: 
-		context->RSSetState(cullBackState); 
+	case RasterMode::CullBack:
+		context->RSSetState(cullBackState);
 		break;
 
 	case RasterMode::CullNone:
@@ -114,8 +115,9 @@ void Renderer::Render()
 	context->PSSetShader(pixelShader, nullptr, 0);
 
 	// 드로우 콜(Draw).
-	context->Draw(3, 0);
-	
+	//context->Draw(3, 0);
+	context->DrawIndexed(indexCount, 0, 0);
+
 	// 3. 버퍼 교환(Present).
 	swapChain->Present(1, 0);
 }
@@ -201,9 +203,14 @@ void Renderer::CreateGeometry()
 	// 삼각형을 이루는 정점 배열 (데이터).
 	Vertex vertices[] =
 	{
-		{ Vector3(0.0f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f) },
-		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
-		{ Vector3(-0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
+		//{ Vector3(0.0f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f) },
+		//{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
+		//{ Vector3(-0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
+
+		{ Vector3(-0.5f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f) },
+		{ Vector3(0.5f, 0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
+		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
+		{ Vector3(-0.5f, -0.5f, 0.0f), Color(1.0f, 1.0f, 0.0f) },
 	};
 
 	D3D11_BUFFER_DESC vertexDesc = {};
@@ -217,6 +224,26 @@ void Renderer::CreateGeometry()
 	// 정점 버퍼 생성.
 	HRESULT result = device->CreateBuffer(&vertexDesc, &vertexData, &vertexBuffer);
 	ThrowIfFailed(result, L"정점 버퍼 생성 실패");
+
+	// 인덱스 배열.
+	uint32_t indices[] = { 0, 1, 2, 0, 2, 3 };
+
+	// 인덱스 수 설정.
+	indexCount = _countof(indices);
+
+	// 인덱스 버퍼 설정 구조체.
+	D3D11_BUFFER_DESC indexDesc = {};
+	indexDesc.ByteWidth = sizeof(uint32_t) * _countof(indices);
+	indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+	indexDesc.Usage = D3D11_USAGE_DEFAULT;
+
+	D3D11_SUBRESOURCE_DATA indexData = {};
+	indexData.pSysMem = indices;
+
+	// 인덱스 버퍼 생성.
+	result = device->CreateBuffer(&indexDesc, &indexData, &indexBuffer);
+
+	ThrowIfFailed(result, L"인덱스 버퍼 생성 실패");
 }
 
 void Renderer::CreateShaders()
@@ -253,13 +280,13 @@ void Renderer::CreateShaders()
 
 	/*
 	* LPCSTR SemanticName;
-      UINT SemanticIndex;
-      DXGI_FORMAT Format;
-      UINT InputSlot;
-      UINT AlignedByteOffset;
-      D3D11_INPUT_CLASSIFICATION InputSlotClass;
-      UINT InstanceDataStepRate;
-	* 
+	  UINT SemanticIndex;
+	  DXGI_FORMAT Format;
+	  UINT InputSlot;
+	  UINT AlignedByteOffset;
+	  D3D11_INPUT_CLASSIFICATION InputSlotClass;
+	  UINT InstanceDataStepRate;
+	*
 	*/
 
 	D3D11_INPUT_ELEMENT_DESC layout[] =

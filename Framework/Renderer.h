@@ -88,6 +88,12 @@ private:
 	// 정점 버퍼: 정점 데이터를 담아서 그래픽스 파이프라인에 전달.
 	ID3D11Buffer* vertexBuffer = nullptr;
 
+	// 인덱스 버퍼: 정점을 이어서 삼각형을 구성하는 순서를 전달.
+	ID3D11Buffer* indexBuffer = nullptr;
+
+	// 인덱스 수.
+	uint32_t indexCount = 0;
+
 	// 정점 셰이더.
 	ID3D11VertexShader* vertexShader = nullptr;
 
