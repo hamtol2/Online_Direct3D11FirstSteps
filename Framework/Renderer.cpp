@@ -449,6 +449,12 @@ void Renderer::CreateSampler()
 	desc.ComparisonFunc = D3D11_COMPARISON_NEVER;
 	desc.MaxLOD = D3D11_FLOAT32_MAX;
 
+	// 이전 샘플러가 있다면 해제.
+	if (samplerState != nullptr)
+	{
+		SafeRelease(samplerState);
+	}
+
 	HRESULT result = device->CreateSamplerState(&desc, &samplerState);
 	ThrowIfFailed(result, L"샘플러 스테이트 생성 실패");
 }
