@@ -12,13 +12,13 @@
 | --- | --- | --- | --- |
 | 0강 | 오리엔테이션 | (코드 없음) | [`00_Orientation`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/00_Orientation) |
 | 1강 | 프로젝트 만들기와 Win32 창 띄우기 | 빈 창 | [`01_Window`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/01_Window) |
-| 2강 | Device, Context, SwapChain 만들기 | 오류 없이 실행 | 준비 중 |
-| 3강 | 화면 지우기와 Present | 색이 바뀌는 창 | 준비 중 |
-| 4강 | 첫 삼각형: 정점 버퍼와 셰이더 | 컬러 삼각형 | 준비 중 |
-| 5강 | 정점 순서와 컬링 | 사라지는 삼각형, 와이어프레임 | 준비 중 |
-| 6강 | 인덱스 버퍼로 사각형 만들기 | 컬러 사각형 | 준비 중 |
-| 7강 | 이미지 입히기: 텍스처, UV, 샘플러 | 텍스처 사각형 | 준비 중 |
-| 8강 | 정리와 다음 단계 | (7강 코드와 같음) | - |
+| 2강 | Device, Context, SwapChain 만들기 | 오류 없이 실행 | [`02_Device`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/02_Device) |
+| 3강 | 화면 지우기와 Present | 색이 바뀌는 창 | [`03_Clear`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/03_Clear) |
+| 4강 | 첫 삼각형: 정점 버퍼와 셰이더 | 컬러 삼각형 | [`04_FirstTriangle`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/04_FirstTriangle) |
+| 5강 | 정점 순서와 컬링 | 사라지는 삼각형, 와이어프레임 | [`05_RasterizerState`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/05_RasterizerState) |
+| 6강 | 인덱스 버퍼로 사각형 만들기 | 컬러 사각형 | [`06_IndexBuffer`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/06_IndexBuffer) |
+| 7강 | 이미지 입히기: 텍스처, UV, 샘플러 | 텍스처 사각형 | [`07_Texture`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/07_Texture) |
+| 8강 | 정리와 다음 단계 | (7강 코드와 같음) | [`07_Texture`](https://github.com/hamtol2/Online_Direct3D11FirstSteps/tree/07_Texture) |
 
 ## 실습 환경
 
