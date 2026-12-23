@@ -1,6 +1,8 @@
-﻿#include <Windows.h>
+﻿#include "Renderer.h"
+#include <Windows.h>
 #include <string>
 #include <cstdint>
+#include <stdexcept>
 
 // 창에서 발생하는 이벤트를 처리할 함수.
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
@@ -25,6 +27,7 @@ int WINAPI WinMain(
     windowClass.lpfnWndProc = WindowProc;
     windowClass.hInstance = hInstance;
     windowClass.lpszClassName = className.c_str();
+    windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
 
     // 창 등록.
     RegisterClass(&windowClass);
@@ -69,19 +72,30 @@ int WINAPI WinMain(
 
     // 게임루프.
     MSG message = {};
-    while (message.message != WM_QUIT)
-    {
-        // 창 메시지 처리.
-        if (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE))
-        {
-            TranslateMessage(&message);
-            DispatchMessage(&message);
-        }
-        // 그 외의 처리 (그래픽스 처리).
-        else
-        {
 
+    try
+    {
+        // 렌더러 객체 생성.
+        Renderer renderer(window, width, height);
+
+        while (message.message != WM_QUIT)
+        {
+            // 창 메시지 처리.
+            if (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE))
+            {
+                TranslateMessage(&message);
+                DispatchMessage(&message);
+            }
+            // 그 외의 처리 (그래픽스 처리).
+            else
+            {
+
+            }
         }
+    }
+    catch (const std::exception&)
+    {
+        return -1;
     }
 
     // 프로그램 종료.

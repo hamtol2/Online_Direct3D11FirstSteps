@@ -2,5 +2,5 @@
   <Configurations>
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="Framework/Framework.vcxproj" />
+  <Project Path="Framework/Framework.vcxproj" Id="5b45833d-5fb1-467b-9590-3f4198965084" />
 </Solution>
