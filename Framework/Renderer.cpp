@@ -47,6 +47,7 @@ Renderer::~Renderer()
 
 	SafeRelease(inputLayout);
 	SafeRelease(pixelShader);
+	SafeRelease(indexBuffer);
 	SafeRelease(vertexShader);
 	SafeRelease(vertexBuffer);
 
