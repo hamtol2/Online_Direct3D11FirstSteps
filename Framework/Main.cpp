@@ -118,7 +118,7 @@ LRESULT WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
             return 0;
         }
 
-        // 1/2/3 키에 따라서 입력 처리.
+        // 1/2/3/a/f 키에 따라서 입력 처리.
         if (Renderer::IsValid())
         {
             if (wparam == '1')
@@ -134,6 +134,16 @@ LRESULT WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
             else if (wparam == '3')
             {
                 Renderer::Get().SetRasterMode(RasterMode::WireFrame);
+            }
+
+            else if (wparam == 'F')
+            {
+                Renderer::Get().ToggleFilter();
+            }
+
+            else if (wparam == 'A')
+            {
+                Renderer::Get().ToggleAddressMode();
             }
         }
 

@@ -4,6 +4,7 @@
 #include <Windows.h>
 #include <d3d11.h>
 #include <cstdint>
+#include <string>
 
 // D3D11 리소스 해제할 때 사용할 함수.
 template<typename T>
@@ -21,6 +22,7 @@ struct Vertex
 {
 	Vector3 position;
 	Color color;
+	Vector2 uv;
 };
 
 // 래스터 모드.
@@ -42,6 +44,12 @@ public:
 
 	// 래스터라이저 모드 설정 함수.
 	void SetRasterMode(RasterMode mode);
+
+	// 필터 모드 토글 함수.
+	void ToggleFilter();
+
+	// 어드레스 모드 토글 함수.
+	void ToggleAddressMode();
 
 	// 렌더러 객체 유효성 확인 함수.
 	static bool IsValid();
@@ -67,6 +75,12 @@ private:
 
 	// 래스터라이저 스테이트 생성 함수.
 	void CreateRasterizerStates();
+
+	// 텍스처 생성 함수.
+	void CreateTexture(const std::string& path);
+
+	// 샘플러 생성 함수.
+	void CreateSampler();
 
 private:
 
@@ -108,4 +122,11 @@ private:
 	ID3D11RasterizerState* wireFrameState = nullptr;
 
 	RasterMode rasterMode = RasterMode::CullBack;
+
+	// 텍스처 관련 변수.
+	ID3D11ShaderResourceView* textureView = nullptr;
+	ID3D11SamplerState* samplerState = nullptr;
+
+	bool usePointFilter = false;
+	bool useClampAddress = false;
 };

@@ -3,6 +3,9 @@
 #include <cmath>
 #include <d3dcompiler.h>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 // 처리 실패 시 예외를 발생시키는 매크로 함수.
 #define ThrowIfFailed(result, message)							\
 	do															\
@@ -32,6 +35,12 @@ Renderer::Renderer(HWND window, uint32_t width, uint32_t height)
 	// 래스터 라이저 스테이트 생성.
 	CreateRasterizerStates();
 
+	// 텍스처 생성.
+	CreateTexture("Assets/Texture.png");
+
+	// 샘플러 생성.
+	CreateSampler();
+
 	// 전역 접근 객체 설정.
 	instance = this;
 }
@@ -41,6 +50,9 @@ Renderer::~Renderer()
 	instance = nullptr;
 
 	// 리소스 해제.
+	SafeRelease(textureView);
+	SafeRelease(samplerState);
+
 	SafeRelease(cullBackState);
 	SafeRelease(cullNoneState);
 	SafeRelease(wireFrameState);
@@ -115,6 +127,10 @@ void Renderer::Render()
 	context->VSSetShader(vertexShader, nullptr, 0);
 	context->PSSetShader(pixelShader, nullptr, 0);
 
+	// 셰이더 리소스/샘플러 설정.
+	context->PSSetShaderResources(0, 1, &textureView);
+	context->PSSetSamplers(0, 1, &samplerState);
+
 	// 드로우 콜(Draw).
 	//context->Draw(3, 0);
 	context->DrawIndexed(indexCount, 0, 0);
@@ -126,6 +142,18 @@ void Renderer::Render()
 void Renderer::SetRasterMode(RasterMode mode)
 {
 	rasterMode = mode;
+}
+
+void Renderer::ToggleFilter()
+{
+	usePointFilter = !usePointFilter;
+	CreateSampler();
+}
+
+void Renderer::ToggleAddressMode()
+{
+	useClampAddress = !useClampAddress;
+	CreateSampler();
 }
 
 bool Renderer::IsValid()
@@ -208,10 +236,10 @@ void Renderer::CreateGeometry()
 		//{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
 		//{ Vector3(-0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
 
-		{ Vector3(-0.5f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f) },
-		{ Vector3(0.5f, 0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f) },
-		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f) },
-		{ Vector3(-0.5f, -0.5f, 0.0f), Color(1.0f, 1.0f, 0.0f) },
+		{ Vector3(-0.5f, 0.5f, 0.0f), Color(1.0f, 0.0f, 0.0f), Vector2(0.0f, 0.0f) },
+		{ Vector3(0.5f, 0.5f, 0.0f), Color(0.0f, 1.0f, 0.0f), Vector2(2.0f, 0.0f) },
+		{ Vector3(0.5f, -0.5f, 0.0f), Color(0.0f, 0.0f, 1.0f), Vector2(2.0f, 2.0f) },
+		{ Vector3(-0.5f, -0.5f, 0.0f), Color(1.0f, 1.0f, 0.0f), Vector2(0.0f, 2.0f) },
 	};
 
 	D3D11_BUFFER_DESC vertexDesc = {};
@@ -279,21 +307,11 @@ void Renderer::CreateShaders()
 
 	ThrowIfFailed(result, L"픽셀 셰이더 객체 생성 실패");
 
-	/*
-	* LPCSTR SemanticName;
-	  UINT SemanticIndex;
-	  DXGI_FORMAT Format;
-	  UINT InputSlot;
-	  UINT AlignedByteOffset;
-	  D3D11_INPUT_CLASSIFICATION InputSlotClass;
-	  UINT InstanceDataStepRate;
-	*
-	*/
-
 	D3D11_INPUT_ELEMENT_DESC layout[] =
 	{
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
 		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 28, D3D11_INPUT_PER_VERTEX_DATA, 0 },
 	};
 
 	// 입력 레이아웃 객체 생성.
@@ -330,4 +348,107 @@ void Renderer::CreateRasterizerStates()
 	desc.FillMode = D3D11_FILL_WIREFRAME;
 	result = device->CreateRasterizerState(&desc, &wireFrameState);
 	ThrowIfFailed(result, L"래스터라이저 스테이트(와이어 프레임) 생성 실패");
+}
+
+void Renderer::CreateTexture(const std::string& path)
+{
+	int imageWidth = 0;
+	int imageHeight = 0;
+	int imageChannels = 0;
+
+	// stb 라이브러리를 활용해 이미지 로드.
+	stbi_uc* pixels = stbi_load(
+		path.c_str(),
+		&imageWidth,
+		&imageHeight,
+		&imageChannels,
+		4
+	);
+
+	// 로드 실패 확인.
+	if (pixels == nullptr)
+	{
+		MessageBoxA(nullptr, stbi_failure_reason(), "이미지 로드 실패", MB_OK);
+		throw std::runtime_error("이미지 로드 실패");
+	}
+
+	// GPU 텍스처 생성.
+
+	// Texture2D 텍스처 생성 -> ShaderResourceView 생성.
+
+	/*
+	* UINT Width;
+      UINT Height;
+      UINT MipLevels;
+      UINT ArraySize;
+      DXGI_FORMAT Format;
+      DXGI_SAMPLE_DESC SampleDesc;
+      D3D11_USAGE Usage;
+      UINT BindFlags;
+      UINT CPUAccessFlags;
+      UINT MiscFlags;
+	*/
+
+	D3D11_TEXTURE2D_DESC desc = {};
+	desc.Width = static_cast<uint32_t>(imageWidth);
+	desc.Height = static_cast<uint32_t>(imageHeight);
+	desc.MipLevels = 1;
+	desc.ArraySize = 1;
+	desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	desc.SampleDesc.Count = 1;
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+	D3D11_SUBRESOURCE_DATA data = {};
+	data.pSysMem = pixels;
+	data.SysMemPitch = static_cast<uint32_t>(imageWidth * 4);
+
+	ID3D11Texture2D* texture = nullptr;
+	HRESULT result = device->CreateTexture2D(&desc, &data, &texture);
+
+	// 리소스 해제.
+	stbi_image_free(pixels);
+
+	ThrowIfFailed(result, L"텍스처 생성 실패");
+
+	result = device->CreateShaderResourceView(texture, nullptr, &textureView);
+
+	// 리소스 해제.
+	SafeRelease(texture);
+
+	ThrowIfFailed(result, L"셰이더 리소스 뷰 생성 실패");
+}
+
+void Renderer::CreateSampler()
+{
+	/*
+	* D3D11_FILTER Filter;
+      D3D11_TEXTURE_ADDRESS_MODE AddressU;
+      D3D11_TEXTURE_ADDRESS_MODE AddressV;
+      D3D11_TEXTURE_ADDRESS_MODE AddressW;
+      FLOAT MipLODBias;
+      UINT MaxAnisotropy;
+      D3D11_COMPARISON_FUNC ComparisonFunc;
+      FLOAT BorderColor[ 4 ];
+      FLOAT MinLOD;
+      FLOAT MaxLOD;
+	* 
+	*/
+
+	D3D11_FILTER filter
+		= usePointFilter ? D3D11_FILTER_MIN_MAG_MIP_POINT : D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+
+	D3D11_TEXTURE_ADDRESS_MODE address
+		= useClampAddress ? D3D11_TEXTURE_ADDRESS_CLAMP : D3D11_TEXTURE_ADDRESS_WRAP;
+
+	D3D11_SAMPLER_DESC desc = {};
+	desc.Filter = filter;
+	desc.AddressU = address;
+	desc.AddressV = address;
+	desc.AddressW = address;
+	desc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+	desc.MaxLOD = D3D11_FLOAT32_MAX;
+
+	HRESULT result = device->CreateSamplerState(&desc, &samplerState);
+	ThrowIfFailed(result, L"샘플러 스테이트 생성 실패");
 }
